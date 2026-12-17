@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Perpangkatan Iteratif vs Rekursif: Proyeksi Kunjungan Wisata</title>
+<style>
+  :root { --ink:#111827; --muted:#4b5563; --line:#d1d5db; --bg:#f3f4f6; --card:#ffffff; --accent:#1d4ed8; --it:#c2410c; --re:#1d4ed8; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color:var(--ink); background:var(--bg); }
+  header { background:#111827; color:#fff; padding:20px 16px; }
+  header h1 { margin:0 auto; max-width:1100px; font-size:1.35rem; line-height:1.3; }
+  header p { margin:6px auto 0; max-width:1100px; color:#d1d5db; font-size:.95rem; }
+  main { max-width:1100px; margin:0 auto; padding:16px; display:grid; gap:16px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:18px; }
+  .card h2 { margin:0 0 4px; font-size:1.15rem; }
+  .sub { margin:0 0 14px; color:var(--muted); font-size:.92rem; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:12px; }
+  label { display:block; font-weight:600; font-size:.9rem; margin-bottom:4px; }
+  input[type=number], input[type=text], select { width:100%; padding:8px 10px; border:1px solid #9ca3af; border-radius:6px; font:inherit; background:#fff; color:var(--ink); }
+  .radios { display:flex; gap:16px; padding:8px 0; }
+  .radios label { font-weight:500; margin:0; display:flex; gap:6px; align-items:center; }
+  button { font:inherit; font-weight:600; padding:9px 16px; border-radius:6px; border:1px solid var(--accent); background:var(--accent); color:#fff; cursor:pointer; }
+  button.sec { background:#fff; color:var(--accent); }
+  button:disabled { opacity:.55; cursor:progress; }
+  .actions { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-top:14px; }
+  .err { color:#b91c1c; font-weight:600; margin-top:10px; }
+  .hasil { margin-top:14px; display:grid; grid-template-columns:repeat(auto-fit, minmax(230px, 1fr)); gap:10px; }
+  .kotak { border:1px solid var(--line); border-radius:8px; padding:10px 12px; background:#f9fafb; }
+  .kotak b { display:block; font-size:1.15rem; word-break:break-all; }
+  .kotak span { color:var(--muted); font-size:.85rem; }
+  .tabelwrap { overflow-x:auto; margin-top:14px; }
+  table { border-collapse:collapse; width:100%; min-width:640px; font-variant-numeric:tabular-nums; }
+  th, td { padding:7px 10px; border-bottom:1px solid var(--line); text-align:right; white-space:nowrap; }
+  th:first-child, td:first-child { text-align:left; }
+  th { background:#f3f4f6; font-size:.85rem; }
+  th.it, td.it { color:var(--it); } th.re, td.re { color:var(--re); }
+  canvas { display:block; width:100%; border:1px solid var(--line); border-radius:8px; margin-top:14px; background:#fff; }
+  .opsi { display:flex; gap:18px; flex-wrap:wrap; align-items:center; margin-top:12px; }
+  .opsi label { margin:0; font-weight:500; display:flex; gap:6px; align-items:center; }
+  .opsi select { width:auto; }
+  pre { background:#f3f4f6; border:1px solid var(--line); border-radius:8px; padding:12px; overflow-x:auto; font-size:.88rem; }
+  .dua { display:grid; grid-template-columns:repeat(auto-fit, minmax(300px, 1fr)); gap:14px; }
+  .catatan { font-size:.88rem; color:var(--muted); margin-top:10px; }
+  #status { color:var(--muted); font-size:.92rem; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Perpangkatan Iteratif vs Rekursif pada Proyeksi Kunjungan Destinasi Wisata</h1>
+  <p>Model pertumbuhan eksponensial V(n) = V₀ · (1 + r)ⁿ dengan data Indonesia Tourism Destination (Kaggle). Bandingkan running time algoritma iteratif Θ(n) dan rekursif Θ(log n).</p>
+</header>
+
+<main>
+  <!-- ========== 1. Hitung satu kasus ========== -->
+  <section class="card" aria-labelledby="h1">
+    <h2 id="h1">1. Hitung satu kasus</h2>
+    <p class="sub">Pilih destinasi, parameter model, algoritma, dan ukuran masukan n (jumlah bulan). V₀ adalah jumlah rating destinasi (proksi kunjungan awal).</p>
+    <div class="grid">
+      <div><label for="destinasi">Destinasi</label><select id="destinasi"></select></div>
+      <div><label for="rate">Laju pertumbuhan r (% per bulan)</label><input type="number" id="rate" value="5" min="0.01" max="100" step="0.01"></div>
+      <div><label for="target">Target kunjungan</label><input type="number" id="target" value="1000" min="1" step="1"></div>
+      <div><label for="ukuran">Ukuran masukan n (bulan, 0 sampai 10.000.000)</label><input type="number" id="ukuran" value="1000" min="0" max="10000000" step="1"></div>
+      <div><label id="lalg">Algoritma</label>
+        <div class="radios" role="radiogroup" aria-labelledby="lalg">
+          <label><input type="radio" name="alg" value="iteratif" checked> Iteratif</label>
+          <label><input type="radio" name="alg" value="rekursif"> Rekursif</label>
+        </div>
+      </div>
+    </div>
+    <div class="actions"><button id="btnHitung">Hitung</button></div>
+    <div id="pesan1" class="err" role="alert"></div>
+    <div id="hasil1" class="hasil" aria-live="polite"></div>
+  </section>
+
+  <!-- ========== 2. Perbandingan running time ========== -->
+  <section class="card" aria-labelledby="h2">
+    <h2 id="h2">2. Bandingkan running time iteratif vs rekursif</h2>
+    <p class="sub">Program mengukur waktu menghitung (1 + r)ⁿ dengan kedua algoritma pada berbagai ukuran n, memakai laju r dari bagian 1. Setiap pengukuran adalah median dari 3 percobaan, tiap percobaan mengulang pemanggilan sampai total minimal 10 ms.</p>
+    <div class="grid">
+      <div><label for="skenario">Kumpulan ukuran masukan</label>
+        <select id="skenario">
+          <option value="umum">Beragam: 1, 10, 20, 50, ... 10.000</option>
+          <option value="terbaik">Kasus terbaik rekursif: n = 2^k (k = 0..20)</option>
+          <option value="terburuk">Kasus terburuk rekursif: n = 2^k − 1 (k = 1..20)</option>
+          <option value="kustom">Kustom (isi sendiri)</option>
+        </select></div>
+      <div id="boxKustom" hidden><label for="kustom">Ukuran n dipisah koma (1 sampai 5.000.000)</label><input type="text" id="kustom" value="1, 10, 100, 1000, 10000"></div>
+    </div>
+    <div class="actions">
+      <button id="btnBanding">Jalankan perbandingan</button>
+      <button id="btnCsv" class="sec" disabled>Unduh tabel (CSV)</button>
+      <span id="status"></span>
+    </div>
+    <div id="pesan2" class="err" role="alert"></div>
+
+    <div id="areaHasil" hidden>
+      <div class="opsi">
+        <label>Tampilkan di grafik:
+          <select id="metrik">
+            <option value="waktu">Running time (µs)</option>
+            <option value="ops">Jumlah perkalian</option>
+          </select></label>
+        <label><input type="checkbox" id="skalaLog"> Skala logaritmik (kedua sumbu)</label>
+      </div>
+      <canvas id="grafik" role="img" aria-label="Grafik running time iteratif dan rekursif terhadap ukuran masukan"></canvas>
+      <div class="tabelwrap">
+        <table id="tabel">
+          <thead><tr><th>n</th><th class="it">Iteratif (µs)</th><th class="re">Rekursif (µs)</th><th>Rasio waktu (iteratif / rekursif)</th><th class="it">Perkalian iteratif</th><th class="re">Perkalian rekursif</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <p class="catatan">Waktu bergantung pada komputer, peramban, dan beban saat pengukuran, sehingga angka bisa sedikit berbeda tiap dijalankan. Jumlah perkalian tidak bergantung pada mesin. Untuk n besar, nilai (1 + r)ⁿ dapat melampaui batas bilangan double (menjadi tak hingga), tetapi jumlah operasi dan waktu pengukuran tetap sah.</p>
+    </div>
+  </section>
+
+  <!-- ========== 3. Tentang algoritma ========== -->
+  <section class="card" aria-labelledby="h3">
+    <h2 id="h3">3. Tentang kedua algoritma</h2>
+    <div class="dua">
+      <div>
+        <b style="color:var(--it)">Iteratif: Θ(n)</b>
+<pre>hasil ← 1
+untuk i ← 1 sampai n:
+    hasil ← hasil × g
+kembalikan hasil</pre>
+        <p class="catatan">Tepat n perkalian, ruang O(1).</p>
+      </div>
+      <div>
+        <b style="color:var(--re)">Rekursif (bagi dan taklukkan): Θ(log n)</b>
+<pre>pangkat(g, n):
+    jika n = 0: kembalikan 1
+    jika n = 1: kembalikan g
+    s ← pangkat(g, ⌊n/2⌋)
+    jika n genap: kembalikan s × s
+    selain itu:   kembalikan g × s × s</pre>
+        <p class="catatan">T(n) = T(n/2) + c, sehingga Θ(log n). Jumlah perkalian = ⌊log₂ n⌋ + (jumlah bit 1 pada n) − 1. Terbaik saat n = 2^k (k perkalian), terburuk saat n = 2^k − 1 (2(k−1) perkalian). Kedalaman rekursi ⌊log₂ n⌋.</p>
+      </div>
+    </div>
+    <p class="catatan">Waktu mencapai target (bagian 1) dicari dengan menggandakan batas atas lalu pencarian biner pada n, memakai algoritma pangkat yang dipilih. Sumber data: Indonesia Tourism Destination (Kaggle, A. Prabowo).</p>
+  </section>
+</main>
+
+<script src="data.js"></script>
+<script src="algoritma.js"></script>
+<script>
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  var sink = 0;
+  var tick = function () { return new Promise(function (r) { setTimeout(r, 0); }); };
+  var rowsTerakhir = [];
+
+  // ---------- pengukuran: median 3 percobaan, tiap percobaan >= 10 ms ----------
+  function ukurUs(fn) {
+    sink += fn(); // pemanasan
+    var hasil = [];
+    for (var k = 0; k < 3; k++) {
+      var reps = 1;
+      for (;;) {
+        var t0 = performance.now();
+        for (var i = 0; i < reps; i++) sink += fn();
+        var dt = performance.now() - t0;
+        if (dt >= 10 || reps >= 16777216) { hasil.push(dt * 1000 / reps); break; }
+        reps = dt < 0.5 ? reps * 16 : reps * 2;
+      }
+    }
+    hasil.sort(function (a, b) { return a - b; });
+    return hasil[1];
+  }
+
+  // ---------- format ----------
+  function fmtAngka(x, maks) { return x.toLocaleString("id-ID", { maximumFractionDigits: maks === undefined ? 0 : maks }); }
+  function fmtUs(us) {
+    if (us < 0.01) return fmtAngka(us, 4);
+    if (us < 1) return fmtAngka(us, 3);
+    if (us < 100) return fmtAngka(us, 2);
+    return fmtAngka(us, 1);
+  }
+  function fmtNilai(x) {
+    if (!isFinite(x)) return "melebihi batas double (tak hingga)";
+    if (x < 1e15) return fmtAngka(x, 2);
+    return x.toExponential(4);
+  }
+
+  // ---------- isi daftar destinasi ----------
+  (function isiDestinasi() {
+    var sel = $("destinasi"), kelompok = {}, urut = [];
+    window.DATA_DESTINASI.forEach(function (d, i) {
+      if (!kelompok[d[2]]) { kelompok[d[2]] = document.createElement("optgroup"); kelompok[d[2]].label = d[2]; urut.push(d[2]); }
+      var o = document.createElement("option");
+      o.value = i; o.textContent = d[1] + " (V₀ = " + d[4] + ")";
+      kelompok[d[2]].appendChild(o);
+    });
+    urut.sort().forEach(function (k) { sel.appendChild(kelompok[k]); });
+    sel.selectedIndex = 0;
+  })();
+
+  function algPilihan() { return document.querySelector('input[name="alg"]:checked').value; }
+
+  // ---------- 1. hitung satu kasus ----------
+  function hitung() {
+    var pesan = $("pesan1"), out = $("hasil1");
+    pesan.textContent = ""; out.innerHTML = "";
+    var rPct = parseFloat($("rate").value), target = parseFloat($("target").value), n = parseInt($("ukuran").value, 10);
+    if (!(rPct >= 0.01 && rPct <= 100)) { pesan.textContent = "Laju r harus antara 0,01 dan 100 (% per bulan)."; return; }
+    if (!(target >= 1)) { pesan.textContent = "Target kunjungan harus minimal 1."; return; }
+    if (!(n >= 0 && n <= 10000000)) { pesan.textContent = "Ukuran masukan n harus bilangan bulat 0 sampai 10.000.000."; return; }
+    var d = window.DATA_DESTINASI[parseInt($("destinasi").value, 10)];
+    var v0 = d[4], r = rPct / 100, g = 1 + r, alg = algPilihan();
+    var powFn = alg === "iteratif" ? Algo.powIteratif : Algo.powRekursif;
+    var hitungFn = alg === "iteratif" ? Algo.powIteratifHitung : Algo.powRekursifHitung;
+
+    var h = hitungFn(g, n);
+    var vn = v0 * h.nilai;
+    var us = ukurUs(function () { return powFn(g, n); });
+    var t = Algo.cariWaktu(powFn, v0, target, r, 16777216);
+    var tr = Algo.waktuRumus(v0, target, r);
+
+    var ket = t < 0 ? "tidak tercapai dalam batas pencarian" : fmtAngka(t) + " bulan";
+    var banding = t < 0 ? "" : (t === tr ? "sama dengan rumus tertutup (" + fmtAngka(tr) + ")" : "rumus tertutup: " + fmtAngka(tr));
+    var kotak = [
+      ["Destinasi", d[1] + ", " + d[2], "Kategori: " + d[3] + "; V₀ = " + d[4] + " rating"],
+      ["Proyeksi V(" + fmtAngka(n) + ")", fmtNilai(vn), "V₀ × (1 + r)ⁿ dengan algoritma " + alg],
+      ["Waktu mencapai target " + fmtAngka(target), ket, banding],
+      ["Running time menghitung (1 + r)ⁿ", fmtUs(us) + " µs", "rata-rata per panggilan, algoritma " + alg],
+      ["Jumlah perkalian", fmtAngka(h.ops), alg === "iteratif" ? "tepat n perkalian" : "sekitar log₂ n perkalian"]
+    ];
+    kotak.forEach(function (k) {
+      var div = document.createElement("div"); div.className = "kotak";
+      var s1 = document.createElement("span"); s1.textContent = k[0];
+      var b = document.createElement("b"); b.textContent = k[1];
+      var s2 = document.createElement("span"); s2.textContent = k[2];
+      div.appendChild(s1); div.appendChild(b); div.appendChild(s2); out.appendChild(div);
+    });
+  }
+
+  // ---------- 2. perbandingan ----------
+  function daftarUkuran() {
+    var s = $("skenario").value, a = [], k;
+    if (s === "umum") return [1, 10, 20, 50, 100, 200, 500, 1000, 2000, 3000, 4000, 5000, 6000, 7000, 8000, 9000, 10000];
+    if (s === "terbaik") { for (k = 0; k <= 20; k++) a.push(Math.pow(2, k)); return a; }
+    if (s === "terburuk") { for (k = 1; k <= 20; k++) a.push(Math.pow(2, k) - 1); return a; }
+    var seen = {};
+    $("kustom").value.split(/[\s,;]+/).forEach(function (x) {
+      var v = parseInt(x, 10);
+      if (v >= 1 && v <= 5000000 && !seen[v]) { seen[v] = 1; a.push(v); }
+    });
+    a.sort(function (x, y) { return x - y; });
+    return a.slice(0, 60);
+  }
+
+  async function banding() {
+    var pesan = $("pesan2"); pesan.textContent = "";
+    var rPct = parseFloat($("rate").value);
+    if (!(rPct >= 0.01 && rPct <= 100)) { pesan.textContent = "Laju r (bagian 1) harus antara 0,01 dan 100 (% per bulan)."; return; }
+    var ukuran = daftarUkuran();
+    if (ukuran.length === 0) { pesan.textContent = "Isi minimal satu ukuran n (bilangan bulat 1 sampai 5.000.000)."; return; }
+    var g = 1 + rPct / 100;
+    $("btnBanding").disabled = true; $("btnCsv").disabled = true;
+    $("status").textContent = "Pemanasan...";
+    await tick();
+    for (var w = 0; w < 20000; w++) { sink += Algo.powIteratif(g, 100); sink += Algo.powRekursif(g, 1000); }
+    var rows = [];
+    for (var i = 0; i < ukuran.length; i++) {
+      var n = ukuran[i];
+      $("status").textContent = "Mengukur n = " + fmtAngka(n) + " (" + (i + 1) + "/" + ukuran.length + ")...";
+      await tick();
+      var it = Algo.powIteratifHitung(g, n), re = Algo.powRekursifHitung(g, n);
+      var usIt = ukurUs(function () { return Algo.powIteratif(g, n); });
+      var usRe = ukurUs(function () { return Algo.powRekursif(g, n); });
+      rows.push({ n: n, usIt: usIt, usRe: usRe, opsIt: it.ops, opsRe: re.ops });
+    }
+    rowsTerakhir = rows;
+    $("status").textContent = "Selesai (" + rows.length + " ukuran masukan).";
+    $("btnBanding").disabled = false; $("btnCsv").disabled = false;
+    $("areaHasil").hidden = false;
+    renderTabel(rows); gambar();
+  }
+
+  function renderTabel(rows) {
+    var tb = $("tabel").querySelector("tbody"); tb.innerHTML = "";
+    rows.forEach(function (r) {
+      var tr = document.createElement("tr");
+      var sel = [fmtAngka(r.n), fmtUs(r.usIt), fmtUs(r.usRe), fmtAngka(r.usIt / r.usRe, 1) + "×", fmtAngka(r.opsIt), fmtAngka(r.opsRe)];
+      var kls = ["", "it", "re", "", "it", "re"];
+      sel.forEach(function (v, i) { var td = document.createElement("td"); td.textContent = v; if (kls[i]) td.className = kls[i]; tr.appendChild(td); });
+      tb.appendChild(tr);
+    });
+  }
+
+  function unduhCsv() {
+    var baris = ["n,waktu_iteratif_us,waktu_rekursif_us,rasio_waktu,perkalian_iteratif,perkalian_rekursif"];
+    rowsTerakhir.forEach(function (r) {
+      baris.push([r.n, r.usIt.toFixed(6), r.usRe.toFixed(6), (r.usIt / r.usRe).toFixed(3), r.opsIt, r.opsRe].join(","));
+    });
+    var blob = new Blob([baris.join("\n") + "\n"], { type: "text/csv;charset=utf-8" });
+    var a = document.createElement("a"); a.href = URL.createObjectURL(blob);
+    a.download = "perbandingan_running_time.csv"; document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  }
+
+  // ---------- grafik (canvas, tanpa pustaka luar) ----------
+  function langkahBagus(kasar) {
+    var p = Math.pow(10, Math.floor(Math.log10(kasar))), f = kasar / p;
+    return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * p;
+  }
+  function fmtTick(v) {
+    if (v === 0) return "0";
+    if (v >= 1e6) return parseFloat((v / 1e6).toPrecision(3)) + " jt";
+    if (v >= 1e3) return parseFloat((v / 1e3).toPrecision(3)) + " rb";
+    return parseFloat(v.toPrecision(3)).toString();
+  }
+  function fmtTickLog(k) {
+    if (k >= 0 && k <= 3) return String(Math.pow(10, k));
+    if (k < 0 && k >= -3) return String(Math.pow(10, k));
+    return "10^" + k;
+  }
+
+  function gambar() {
+    if (!rowsTerakhir.length) return;
+    var canvas = $("grafik"), ctx = canvas.getContext("2d");
+    var metrik = $("metrik").value, log = $("skalaLog").checked;
+    var dpr = window.devicePixelRatio || 1;
+    var W = Math.max(320, canvas.parentElement.clientWidth), H = 380;
+    canvas.style.height = H + "px";
+    canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, W, H);
+
+    var m = { l: 76, r: 24, t: 24, b: 56 }, pw = W - m.l - m.r, ph = H - m.t - m.b;
+    var ser = [
+      { nama: "Iteratif  Θ(n)", warna: "#c2410c", bentuk: "o", pts: rowsTerakhir.map(function (r) { return [r.n, metrik === "waktu" ? r.usIt : r.opsIt]; }) },
+      { nama: "Rekursif  Θ(log n)", warna: "#1d4ed8", bentuk: "s", pts: rowsTerakhir.map(function (r) { return [r.n, metrik === "waktu" ? r.usRe : r.opsRe]; }) }
+    ];
+    if (log) ser.forEach(function (s) { s.pts = s.pts.filter(function (p) { return p[0] > 0 && p[1] > 0; }); });
+    var xs = [], ys = [];
+    ser.forEach(function (s) { s.pts.forEach(function (p) { xs.push(p[0]); ys.push(p[1]); }); });
+    if (!xs.length) return;
+    var xmin, xmax, ymin, ymax, xt = [], yt = [];
+    if (log) {
+      var kx0 = Math.floor(Math.log10(Math.min.apply(null, xs))), kx1 = Math.max(kx0 + 1, Math.ceil(Math.log10(Math.max.apply(null, xs))));
+      var ky0 = Math.floor(Math.log10(Math.min.apply(null, ys))), ky1 = Math.max(ky0 + 1, Math.ceil(Math.log10(Math.max.apply(null, ys))));
+      xmin = kx0; xmax = kx1; ymin = ky0; ymax = ky1;
+      for (var a = kx0; a <= kx1; a++) xt.push(a);
+      for (var b = ky0; b <= ky1; b++) yt.push(b);
+    } else {
+      var xm = Math.max.apply(null, xs), ym = Math.max.apply(null, ys) || 1;
+      var sx = langkahBagus(xm / 5), sy = langkahBagus(ym / 5);
+      xmin = 0; ymin = 0; xmax = Math.ceil(xm / sx) * sx; ymax = Math.ceil(ym / sy) * sy;
+      for (var c = 0; c <= xmax + 1e-9; c += sx) xt.push(c);
+      for (var e = 0; e <= ymax + 1e-9; e += sy) yt.push(e);
+    }
+    function px(x) { var v = log ? Math.log10(x) : x; return m.l + (v - xmin) / (xmax - xmin) * pw; }
+    function py(y) { var v = log ? Math.log10(y) : y; return m.t + ph - (v - ymin) / (ymax - ymin) * ph; }
+
+    ctx.font = "12px -apple-system, Segoe UI, Roboto, Arial, sans-serif";
+    ctx.strokeStyle = "#e5e7eb"; ctx.fillStyle = "#374151"; ctx.lineWidth = 1;
+    ctx.textAlign = "right"; ctx.textBaseline = "middle";
+    yt.forEach(function (v) {
+      var y = Math.round(log ? py(Math.pow(10, v)) : py(v)) + 0.5;
+      ctx.beginPath(); ctx.moveTo(m.l, y); ctx.lineTo(m.l + pw, y); ctx.stroke();
+      ctx.fillText(log ? fmtTickLog(v) : fmtTick(v), m.l - 8, y);
+    });
+    ctx.textAlign = "center"; ctx.textBaseline = "top";
+    xt.forEach(function (v) {
+      var x = Math.round(log ? px(Math.pow(10, v)) : px(v)) + 0.5;
+      ctx.beginPath(); ctx.moveTo(x, m.t); ctx.lineTo(x, m.t + ph); ctx.stroke();
+      ctx.fillText(log ? fmtTickLog(v) : fmtTick(v), x, m.t + ph + 8);
+    });
+    ctx.strokeStyle = "#374151"; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(m.l, m.t); ctx.lineTo(m.l, m.t + ph); ctx.lineTo(m.l + pw, m.t + ph); ctx.stroke();
+
+    ctx.fillStyle = "#111827"; ctx.font = "13px -apple-system, Segoe UI, Roboto, Arial, sans-serif";
+    ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";
+    ctx.fillText("Ukuran masukan n" + (log ? " (skala log)" : ""), m.l + pw / 2, H - 10);
+    ctx.save(); ctx.translate(16, m.t + ph / 2); ctx.rotate(-Math.PI / 2);
+    ctx.fillText((metrik === "waktu" ? "Running time per panggilan (µs)" : "Jumlah perkalian") + (log ? " (skala log)" : ""), 0, 0);
+    ctx.restore();
+
+    ser.forEach(function (s) {
+      ctx.strokeStyle = s.warna; ctx.fillStyle = s.warna; ctx.lineWidth = 2;
+      ctx.beginPath();
+      s.pts.forEach(function (p, i) { var x = px(p[0]), y = py(p[1]); if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); });
+      ctx.stroke();
+      s.pts.forEach(function (p) {
+        var x = px(p[0]), y = py(p[1]);
+        ctx.beginPath();
+        if (s.bentuk === "o") ctx.arc(x, y, 4, 0, 2 * Math.PI); else ctx.rect(x - 4, y - 4, 8, 8);
+        ctx.fill();
+      });
+    });
+
+    // legenda
+    var lx = m.l + 12, ly = m.t + 10;
+    ctx.fillStyle = "rgba(255,255,255,0.92)"; ctx.strokeStyle = "#d1d5db"; ctx.lineWidth = 1;
+    ctx.fillRect(lx - 6, ly - 6, 176, 48); ctx.strokeRect(lx - 6, ly - 6, 176, 48);
+    ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.font = "13px -apple-system, Segoe UI, Roboto, Arial, sans-serif";
+    ser.forEach(function (s, i) {
+      var y = ly + 8 + i * 22;
+      ctx.strokeStyle = s.warna; ctx.fillStyle = s.warna; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(lx, y); ctx.lineTo(lx + 24, y); ctx.stroke();
+      ctx.beginPath(); if (s.bentuk === "o") ctx.arc(lx + 12, y, 4, 0, 2 * Math.PI); else ctx.rect(lx + 8, y - 4, 8, 8); ctx.fill();
+      ctx.fillStyle = "#111827"; ctx.fillText(s.nama, lx + 32, y);
+    });
+  }
+
+  // ---------- event ----------
+  $("btnHitung").addEventListener("click", hitung);
+  $("btnBanding").addEventListener("click", banding);
+  $("btnCsv").addEventListener("click", unduhCsv);
+  $("metrik").addEventListener("change", gambar);
+  $("skalaLog").addEventListener("change", gambar);
+  $("skenario").addEventListener("change", function () { $("boxKustom").hidden = $("skenario").value !== "kustom"; });
+  window.addEventListener("resize", function () { if (!$("areaHasil").hidden) gambar(); });
+  window.__uji = { hitung: hitung, banding: banding, rows: function () { return rowsTerakhir; } };
+  hitung();
+})();
+</script>
+</body>
+</html>
